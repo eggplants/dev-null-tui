@@ -717,7 +717,9 @@ func errorMessage(err error) string {
 		case "commit_unavailable":
 			return "This commit isn't available any more."
 		case "pasteis_exhausted":
-			return "You're out of pastéis for today. They come back at midnight UTC."
+			// They come back at the next midnight UTC, said on the reader's own clock, as the web does.
+			resets := now().UTC().Truncate(24 * time.Hour).Add(24 * time.Hour).Local()
+			return fmt.Sprintf("You're out of pastéis for today. They come back at %s (midnight UTC).", resets.Format("15:04 MST"))
 		case "guild_paused":
 			return "This guild is paused until it has a moderator, so its board takes no new posts."
 		case "github_issue_refused":

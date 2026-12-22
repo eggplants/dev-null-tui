@@ -151,6 +151,17 @@ func (f *guildAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(out)
 }
 
+func TestReadsHotTopics(t *testing.T) {
+	h := start(t, &guildAPI{})
+	h.waitFor("aaa1111")
+
+	h.typeText("gt")
+	h.waitFor("Go 1.27 is out")
+	h.waitFor("Everyone tried the new iterators.")
+	h.key(tcell.KeyEnter)
+	h.waitFor("range over func, finally")
+}
+
 func TestOpensAnIssueFromADraft(t *testing.T) {
 	f := &guildAPI{}
 	h := start(t, f)

@@ -111,6 +111,8 @@ type App struct {
 
 	// suggested are who to follow and liveNow who the user follows is live, for the aside.
 	suggested, liveNow []api.User
+	// headlines are the hot topics, for the aside.
+	headlines []api.Headline
 	// asideAt is when the aside last asked for them.
 	asideAt time.Time
 
@@ -1125,6 +1127,8 @@ func (a *App) goTo(r rune) {
 		a.push(newScheduled(a))
 	case r == 'w':
 		a.push(newWhoToFollow(a))
+	case r == 't':
+		a.push(newHotTopics(a))
 	case tabs[r] != "":
 		a.switchTab(a.tabIndex(tabs[r]))
 	}
@@ -1162,7 +1166,7 @@ func helpText() string {
 		row("^d ^u", "page down / up", "1-7 tab", "switch tab")+
 		row("⏎ l", "open the thread", "esc h ⌫", "back")+
 		row("g l/a/e", "following/latest/hot", "g n/b/p", "notifs/starred/me")+
-		row("g m", "remotes", "", "")+
+		row("g m", "remotes", "g t", "hot topics")+
 		row("g s", "settings", "/ ^k", "search, or go to @user")+
 		row("g q", "scheduled commits", "g w", "who to follow")+
 		row("Q ^c", "quit", "esc", "quit, at a tab's top")+

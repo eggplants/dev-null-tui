@@ -30,6 +30,16 @@ func (a *App) refreshAside() {
 		}
 		a.suggested, a.liveNow = suggested, live
 	})
+
+	var headlines []api.Headline
+	a.async(func(ctx context.Context) (err error) {
+		headlines, err = a.client.Headlines(ctx)
+		return err
+	}, func(err error) {
+		if err == nil {
+			a.headlines = headlines
+		}
+	})
 }
 
 // asideDiscoverLines are who to follow and who is live, for the aside, as the web's aside has them.
@@ -50,6 +60,13 @@ func (a *App) asideDiscoverLines(width int) []string {
 			lines = append(lines, fmt.Sprintf(" [%s]●[-] [%s]@%s[-]", laneColor(u), colorMuted, tview.Escape(firstLine(u.Username, width-4))))
 		}
 		lines = append(lines, fmt.Sprintf(" [%s]g w for more[-]", colorFaint), "")
+	}
+	if len(a.headlines) > 0 {
+		lines = append(lines, fmt.Sprintf("[%s::b]Hot topics[-::-]", colorInk))
+		for _, h := range a.headlines[:min(3, len(a.headlines))] {
+			lines = append(lines, fmt.Sprintf(" [%s]▲[-] [%s]%s[-]", colorWarning, colorMuted, tview.Escape(firstLine(h.Name, width-4))))
+		}
+		lines = append(lines, fmt.Sprintf(" [%s]g t for more[-]", colorFaint), "")
 	}
 
 	return lines

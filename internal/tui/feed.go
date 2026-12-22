@@ -365,6 +365,9 @@ func (f *commitFeed) Hints() []hint {
 		hints = append(hints, hint{"s", "star"})
 	}
 	hints = append(hints, hint{"q", "quote"}, hint{"u", "author"})
+	if len(c.Mentions) > 0 {
+		hints = append(hints, hint{"@", "mentioned"})
+	}
 	if len(c.Images) > 0 {
 		hints = append(hints, hint{"i", "images"})
 	}
@@ -513,6 +516,8 @@ func (f *commitFeed) commitKeys(event *tcell.EventKey) *tcell.EventKey {
 		if c.Author != nil {
 			f.app.push(profileOf(f.app, c.Author))
 		}
+	case '@':
+		f.openMention(c)
 	case 'o':
 		f.toggleReplies(c)
 	case 'w':

@@ -164,6 +164,14 @@ func TestShowsATimeoutAndTheModerationHistory(t *testing.T) {
 	h.waitFor("Timeout · 3 hours")
 }
 
+func TestOpensAMentionByTheProfileItCaptured(t *testing.T) {
+	h := start(t, &guildAPI{})
+	h.waitFor("bbb2222")
+
+	h.typeText("j@")
+	h.waitFor("I took a new handle.")
+}
+
 func TestPostsAsOneOfTheUsersOrganizations(t *testing.T) {
 	f := &guildAPI{}
 	h := start(t, f)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/eggplants/dev-null-tui/internal/api"
@@ -270,5 +271,90 @@ func (f *commitFeed) sendInRemotes(c *api.Commit) {
 				a.push(newRemoteThread(a, remote, "@"+u.Username))
 			})
 		})
+	})
+}
+
+// openMention opens the profile of someone the commit mentions, asking whose when it mentions more than one. A
+// mention leads to the profile it captured, by its id, so it still finds them once they rename and someone else takes
+// the handle, as the web's mention links do.
+func (f *commitFeed) openMention(c *api.Commit) {
+	var mentions []api.Mention
+	seen := map[string]bool{}
+	for _, m := range c.Mentions {
+		if key := strings.ToLower(m.Username); !seen[key] {
+			seen[key] = true
+			mentions = append(mentions, m)
+		}
+	}
+
+	switch {
+	case len(mentions) == 0:
+		f.app.flash("This commit mentions nobody. u opens its author.")
+	case len(mentions) == 1:
+		f.app.openMention(mentions[0])
+	case len(mentions) <= 4:
+		buttons := make([]string, len(mentions))
+		for i, m := range mentions {
+			buttons[i] = "@" + m.Username
+		}
+		f.app.choose("Whose profile?", buttons, func(label string) {
+			for _, m := range mentions {
+				if "@"+m.Username == label {
+					f.app.openMention(m)
+				}
+			}
+		})
+	default:
+		input := f.app.askLine("Whose profile?", "one of the @handles it mentions", "@", func(text string) []string {
+			q := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(text), "@"))
+			var entries []string
+			for _, m := range mentions {
+				if strings.HasPrefix(strings.ToLower(m.Username), q) {
+					entries = append(entries, "@"+m.Username)
+				}
+			}
+			return entries
+		})
+		input.done = func(text string) {
+			handle := strings.TrimPrefix(strings.TrimSpace(text), "@")
+			for _, m := range mentions {
+				if strings.EqualFold(m.Username, handle) {
+					f.app.openMention(m)
+					return
+				}
+			}
+			if handle != "" {
+				f.app.goToRef("@" + handle)
+			}
+		}
+	}
+}
+
+// openMention opens the profile a mention captured, under the handle it has now, or by its handle when it captured
+// none, as an "@handle" that was nobody's then may be someone's since.
+func (a *App) openMention(m api.Mention) {
+	if m.ID == nil {
+		if m.Kind == api.ProfileOrganization {
+			a.push(newOrganization(a, m.Username, nil))
+			return
+		}
+		a.push(newProfile(a, m.Username))
+		return
+	}
+
+	var org *api.Organization
+	var profile *api.Profile
+	a.act(func(ctx context.Context) (err error) {
+		org, profile, err = a.client.MentionedProfile(ctx, m)
+		return err
+	}, func(err error) {
+		switch {
+		case err != nil:
+			a.flashError(err)
+		case org != nil:
+			a.push(newOrganization(a, org.Data.Username, org))
+		case profile != nil && profile.Data.Username != "":
+			a.push(newProfile(a, profile.Data.Username))
+		}
 	})
 }

@@ -1169,6 +1169,7 @@ func helpText() string {
 		row("s", "star / unstar", "P", "give a pastel")+
 		row("u", "author's profile", "S", "who starred it")+
 		row("y", "copy the link", "i", "view the images")+
+		row("@", "who it mentions", "", "")+
 		row("t", "translate", "v", "vote on its poll")+
 		row("p", "pin yours", "m", "send in remotes")+
 		row("D", "delete yours", "U", "undo the delete")+

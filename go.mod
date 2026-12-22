@@ -1,6 +1,6 @@
 module github.com/eggplants/dev-null-tui
 
-go 1.27.3
+go 1.27.5
 
 require (
 	github.com/gdamore/tcell/v2 v2.13.10

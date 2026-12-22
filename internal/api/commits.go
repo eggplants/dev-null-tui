@@ -52,6 +52,8 @@ type Translation struct {
 	Translated     *struct {
 		BodySegments    []Segment `json:"body_segments"`
 		PreviewSegments []Segment `json:"preview_segments"`
+		// GuildMentions are the guilds the translation's hashtags name.
+		GuildMentions GuildMentions `json:"guild_mentions"`
 	} `json:"translated"`
 }
 

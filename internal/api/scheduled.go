@@ -33,6 +33,7 @@ type NewScheduledCommit struct {
 	ImageDescriptions []string `json:"image_descriptions,omitempty"`
 	Poll              *NewPoll `json:"poll,omitempty"`
 	Author            string   `json:"author,omitempty"`
+	GuildHandle       string   `json:"guild_handle,omitempty"`
 }
 
 // Schedule queues a commit to go out at a time, with images if there are any.
@@ -43,6 +44,7 @@ func (c *Client) Schedule(ctx context.Context, draft NewCommit, at time.Time, im
 		ImageDescriptions: draft.ImageDescriptions,
 		Poll:              draft.Poll,
 		Author:            draft.Author,
+		GuildHandle:       draft.GuildHandle,
 	}
 
 	var res data[ScheduledCommit]

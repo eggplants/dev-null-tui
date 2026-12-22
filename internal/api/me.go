@@ -81,3 +81,28 @@ func (c *Client) saveMe(ctx context.Context, path string, in any) (*CurrentUser,
 func (c *Client) AcceptTerms(ctx context.Context, version string) (*CurrentUser, error) {
 	return c.saveMe(ctx, "/api/v1/me/terms", map[string]string{"version": version})
 }
+
+// ModerationHistory is the user's own timeouts and bans, newest first, as their profile shows them.
+type ModerationHistory struct {
+	TimeoutsCount int `json:"timeouts_count"`
+	BansCount     int `json:"bans_count"`
+	Timeouts      []struct {
+		ID        string    `json:"id"`
+		Reason    string    `json:"reason"`
+		Duration  string    `json:"duration"`
+		StartedAt time.Time `json:"started_at"`
+		EndsAt    time.Time `json:"ends_at"`
+	} `json:"timeouts"`
+	Bans []struct {
+		ID       string    `json:"id"`
+		Reason   string    `json:"reason"`
+		BannedAt time.Time `json:"banned_at"`
+	} `json:"bans"`
+}
+
+func (c *Client) ModerationHistory(ctx context.Context) (*ModerationHistory, error) {
+	var res data[ModerationHistory]
+	err := c.Do(ctx, http.MethodGet, "/api/v1/me/moderation-history", nil, &res)
+
+	return &res.Data, err
+}

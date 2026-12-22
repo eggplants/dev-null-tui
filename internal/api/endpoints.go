@@ -32,6 +32,14 @@ type CurrentUserData struct {
 	TermsVersion    string     `json:"terms_version"`
 	TermsAcceptedAt *time.Time `json:"terms_accepted_at"`
 	TermsAccepted   bool       `json:"terms_accepted"`
+	// Organizations are the organizations the user is a member of, and may post as, oldest membership first.
+	Organizations []Membership `json:"organizations"`
+}
+
+// Membership is an organization the user is a member of, with their role in it: "admin" or "member".
+type Membership struct {
+	User
+	Role string `json:"role"`
 }
 
 type Log string
@@ -310,6 +318,9 @@ type NewCommit struct {
 	ReplyRecipients []string `json:"reply_recipients,omitempty"`
 	// Author is the handle of an organization the user is a member of, to post as it, or empty to post as the user.
 	Author string `json:"author,omitempty"`
+	// GuildHandle posts the commit to a guild's board, where it stays out of profiles and the general logs. A reply
+	// can't go to one.
+	GuildHandle string `json:"guild_handle,omitempty"`
 }
 
 // NewPoll is a poll to ask with a commit: 2 to 4 options of up to 50 characters, open for one of PollDurations.

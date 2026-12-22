@@ -38,11 +38,15 @@ type User struct {
 	FollowedByFollowingCount *int `json:"followed_by_following_count"`
 }
 
-// Mention is where a commit's body mentions someone, counted in characters.
+// Mention is where a commit's body mentions someone, counted in characters. Kind is ProfileUser or
+// ProfileOrganization, and ID the id of the profile the mention captured, which still leads to them once they rename
+// and someone else takes the handle; it is nil for a handle that was nobody's on /dev/null.
 type Mention struct {
-	Username string `json:"handle"`
-	Offset   int    `json:"offset"`
-	Length   int    `json:"length"`
+	Username string  `json:"handle"`
+	Offset   int     `json:"offset"`
+	Length   int     `json:"length"`
+	Kind     string  `json:"kind"`
+	ID       *string `json:"id"`
 }
 
 // Segment is a piece of a commit's body: "text", inline "code", or a fenced code "block" highlighted as HTML.
@@ -113,6 +117,12 @@ type Commit struct {
 	QuotedCommitID  *string       `json:"quoted_commit_id"`
 	QuotedCommit    *Commit       `json:"quoted_commit"`
 	ReplyPreview    *Page[Commit] `json:"reply_preview"`
+	// Guild is the guild whose board the commit was posted to, which keeps it out of profiles and the general logs.
+	Guild *GuildBadge `json:"guild"`
+	// JoinedGuild is, on the Following log, the handle of the joined guild that alone brought the commit there.
+	JoinedGuild *string `json:"joined_guild"`
+	// GuildMentions are the guilds the body's hashtags name, by their lowercase handle.
+	GuildMentions GuildMentions `json:"guild_mentions"`
 
 	// Translation is the body in the user's language, once they ask for it, shown in place of the body.
 	Translation *Translation `json:"-"`
@@ -135,6 +145,16 @@ type Notification struct {
 	// Organization is the organization the notification is about, as a member hears about its commits and mentions
 	// as its own.
 	Organization *User `json:"organization"`
+	// Timeout is the timeout a "timed_out" notification tells the user about.
+	Timeout *Timeout `json:"timeout"`
+}
+
+// Timeout is a time the user can't post for, with the reason the moderators gave and its length in words, like
+// "3 hours".
+type Timeout struct {
+	Reason   string    `json:"reason"`
+	Duration string    `json:"duration"`
+	EndsAt   time.Time `json:"ends_at"`
 }
 
 // Page is one page of a cursor-paginated list. NextCursor is empty on the last page.

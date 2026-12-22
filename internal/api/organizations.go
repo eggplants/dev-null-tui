@@ -65,3 +65,24 @@ func (c *Client) FollowedOrganizations(ctx context.Context, username, cursor str
 func (c *Client) ClaimOrganization(ctx context.Context, handle string) error {
 	return c.Do(ctx, http.MethodPost, organizationPath(handle)+"/claim", nil, nil)
 }
+
+// MentionedProfile finds the profile a mention captured by its id, under the handle it has now, which a rename may
+// have changed: the organization's page, or nil and the user's profile.
+func (c *Client) MentionedProfile(ctx context.Context, m Mention) (*Organization, *Profile, error) {
+	if m.ID == nil {
+		return nil, nil, &Error{Status: http.StatusNotFound, Message: "@" + m.Username + " isn't on /dev/null"}
+	}
+
+	if m.Kind == ProfileOrganization {
+		var res Organization
+		err := c.Do(ctx, http.MethodGet, "/api/v1/mentions/organizations/"+url.PathEscape(*m.ID), nil, &res)
+		res.Data.Type = ProfileOrganization
+
+		return &res, nil, err
+	}
+
+	var res Profile
+	err := c.Do(ctx, http.MethodGet, "/api/v1/mentions/"+url.PathEscape(*m.ID), nil, &res)
+
+	return nil, &res, err
+}

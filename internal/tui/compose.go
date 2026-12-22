@@ -256,11 +256,19 @@ func (a *App) compose(opts composeOptions) {
 				suggestIssue(issue.number)
 			}
 		}
+		command := ""
+		if about == nil {
+			command, _ = api.IssueCommand(area.GetText())
+		}
 		switch {
 		case mention != nil:
 			completions.SetText(mention.line(composeWidth - 2))
 		case issue != nil:
 			completions.SetText(issue.line(composeWidth - 2))
+		case command == api.IssueBug:
+			completions.SetText(fmt.Sprintf("[%s]%s[-] [%s]^s opens a public bug report on GitHub, not a commit[-]", colorWarning, command, colorMuted))
+		case command == api.IssueFeature:
+			completions.SetText(fmt.Sprintf("[%s]%s[-] [%s]^s opens a public feature request on GitHub, not a commit[-]", colorWarning, command, colorMuted))
 		default:
 			completions.SetText(fmt.Sprintf("[%s]@ and tab completes a name, # an issue[-]", colorFaint))
 		}
@@ -771,6 +779,11 @@ func (m *mentionState) complete(area *tview.TextArea) {
 
 // submit sends the draft and closes the composer, or calls failed and leaves it open so the draft can be fixed.
 func (a *App) submit(body string, opts composeOptions, images []attachment, extras commitExtras, failed, sent func()) {
+	if command, text := api.IssueCommand(body); command != "" && opts.parent == nil && opts.quoted == nil {
+		a.openIssue(command, text, images, extras, failed, sent)
+		return
+	}
+
 	// A commit with images may go without words, as on the web.
 	if (len(images) == 0 || body != "") && !a.checkLength(body) {
 		failed()

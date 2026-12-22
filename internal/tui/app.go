@@ -703,6 +703,10 @@ func errorMessage(err error) string {
 			return "This commit isn't available any more."
 		case "pasteis_exhausted":
 			return "You're out of pastéis for today. They come back at midnight UTC."
+		case "github_issue_refused":
+			return "GitHub didn't open the issue. The draft is safe: try again."
+		case "github_issue_unanswered":
+			return "GitHub didn't answer, so the issue may be open anyway. Check the issues before trying again."
 		case "github_sync_failed":
 			return "GitHub didn't answer. Try again in a bit."
 		case "timed_out":
@@ -1189,7 +1193,7 @@ func helpText() string {
 		row("^s ^⏎", "commit", "esc", "cancel, keeping a draft")+
 		row("^o", "attach an image", "^r", "remove the last one")+
 		row("^g", "describe an image", "^n", "who a reply goes to")+
-		row("M-a", "post as an org", "", "")+
+		row("M-a", "post as an org", "/bug", "/feature: an issue")+
 		row("^e", "write in $EDITOR", "^p", "preview")+
 		row("^l", "ask a poll", "^t", "commit it later")+
 		row("tab", "complete @mention", "", ""), "\n")

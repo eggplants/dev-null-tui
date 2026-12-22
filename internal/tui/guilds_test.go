@@ -151,6 +151,31 @@ func (f *guildAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(out)
 }
 
+func TestOpensAnIssueFromADraft(t *testing.T) {
+	f := &guildAPI{}
+	h := start(t, f)
+	h.waitFor("aaa1111")
+
+	h.typeText("c")
+	h.waitFor("New commit")
+	h.typeText("/bug the log jumps")
+	h.waitFor("opens a public bug report on GitHub")
+	h.key(tcell.KeyCtrlS)
+	h.waitFor("Open a public bug report")
+	h.key(tcell.KeyRight)
+	h.key(tcell.KeyEnter)
+	h.waitFor("Opened #1234")
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.issues) != 1 || f.issues[0]["command"] != "/bug" || f.issues[0]["body"] != "the log jumps" {
+		t.Errorf("sent %+v", f.issues)
+	}
+	if len(f.commits) != 0 {
+		t.Errorf("committed %+v as well", f.commits)
+	}
+}
+
 func TestShowsATimeoutAndTheModerationHistory(t *testing.T) {
 	h := start(t, &guildAPI{})
 	h.waitFor("aaa1111")
@@ -200,4 +225,22 @@ func TestPostsAsOneOfTheUsersOrganizations(t *testing.T) {
 	if len(f.commits) != 1 || f.commits[0].Author != "acme" {
 		t.Errorf("sent %+v", f.commits)
 	}
+}
+
+func TestKeepsTheIssueDraftWhenGitHubRefusesIt(t *testing.T) {
+	h := start(t, &guildAPI{issueFails: "github_issue_refused"})
+	h.waitFor("aaa1111")
+
+	h.typeText("c")
+	h.waitFor("New commit")
+	h.typeText("/feature dark mode")
+	h.key(tcell.KeyCtrlS)
+	h.waitFor("request on GitHub as you?")
+	h.key(tcell.KeyRight)
+	h.key(tcell.KeyEnter)
+	h.waitFor("GitHub didn't open the feature request")
+	// The composer is still open with the draft, and ^s tries again.
+	h.waitFor("/feature dark mode")
+	h.key(tcell.KeyCtrlS)
+	h.waitFor("request on GitHub as you?")
 }

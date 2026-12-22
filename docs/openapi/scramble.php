@@ -32,7 +32,7 @@ return [
             'cli' => 'The API the `devnull commit` script posts signed commits to.',
             default => 'The API the /dev/null mobile app and [dn](https://github.com/eggplants/dev-null-tui) use.',
         }.(env('SOURCE_COMMIT') === null ? '' : sprintf(
-            "\n\nGenerated at %s from [nunomaduro/dev-null.sh@%s](https://github.com/nunomaduro/dev-null.sh/tree/%2\$s).",
+            "\n\nGenerated at %s from [dev-null-sh/dev-null.sh@%s](https://github.com/dev-null-sh/dev-null.sh/tree/%2\$s).",
             env('GENERATED_AT'),
             env('SOURCE_COMMIT'),
         )),

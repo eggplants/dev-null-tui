@@ -180,7 +180,7 @@ In tmux, images reach a kitty, Ghostty or WezTerm outside it once tmux lets them
 
 ## Limitations
 
-The TUI can do whatever the [signed API](https://github.com/nunomaduro/dev-null.sh#signed-requests) can.
+The TUI can do whatever the [signed API](https://github.com/dev-null-sh/dev-null.sh/blob/production/KNOWLEDGE_BASE.md#signed-api-and-devices) can.
 
 Features that only the web and the apps have are out of reach for now:
 - calls

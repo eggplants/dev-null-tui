@@ -1129,8 +1129,8 @@ func (a *App) globalKeys(event *tcell.EventKey) *tcell.EventKey {
 
 // goTo goes where g and the key after it say.
 func (a *App) goTo(r rune) {
-	// l, e, p and s go where they do on the web; the rest are the tabs the web has no key for.
-	tabs := map[rune]string{'l': "Following", 'a': "Latest", 'e': "Trending", 'n': "Notifications", 'b': "Starred", 'p': "Profile", 'm': "Remotes"}
+	// l, f, a, e, n, *, p, m and s go where they do on the web; b is Starred too, from before the web had a key for it.
+	tabs := map[rune]string{'l': "Following", 'f': "Following", 'a': "Latest", 'e': "Trending", 'n': "Notifications", 'b': "Starred", '*': "Starred", 'p': "Profile", 'm': "Remotes"}
 	switch {
 	case r == 'g':
 		if l, ok := a.top().(interface{ Select(int) }); ok {
@@ -1184,7 +1184,7 @@ func helpText() string {
 		row("⏎ l", "open the thread", "esc h ⌫", "back")+
 		row("g l/a/e", "following/latest/hot", "g n/b/p", "notifs/starred/me")+
 		row("g m", "remotes", "g t", "hot topics")+
-		row("g u", "guilds", "", "")+
+		row("g u", "guilds", "g f / g *", "following / starred")+
 		row("g s", "settings", "/ ^k", "search, or go to @user")+
 		row("g q", "scheduled commits", "g w", "who to follow")+
 		row("Q ^c", "quit", "esc", "quit, at a tab's top")+

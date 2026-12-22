@@ -96,8 +96,9 @@ them.
 | `gg` `G` | First / last |
 | `^d` `^u` | Page down / up |
 | `1`–`7` `Tab` | Following, Latest, Trending, Notifications, Starred, Profile, Remotes |
-| `g` then `l` `e` `p` `s` | Your log (Following), Trending, Profile, Settings, as on the web |
-| `g` then `a` `n` `b` `m` | Latest, Notifications, Starred, Remotes |
+| `g` then `l`/`f` `a` `e` `n` `*` `p` `m` `s` | Following, Latest, Trending, Notifications, Starred, Profile, Remotes, Settings, as on the web (`g b` is Starred too) |
+| `g` then `t` | Hot topics: `⏎` opens one's commits under its recap |
+| `g` then `u` | Guilds you joined, with the commits you missed, and all of them with `T`: `f` searches them, `n` creates one |
 | `g` then `q` | Your scheduled commits: `⏎` commits one now, `D` cancels it |
 | `g` then `w` | Who to follow: `f` follows, `x` says not interested, `R` suggests others |
 | `/` `^k` | Search commits and people, or go to an `@username`, a profile's or commit's link, or a hash on screen |
@@ -110,13 +111,14 @@ them.
 | `S` | List who starred it |
 | `P` | Give a pastel (in pastéis mode) |
 | `u` | Open the author's profile |
+| `@` | Open the profile of someone it mentions, even after they renamed |
 | `y` | Copy the link (over SSH too, with OSC 52) |
 | `m` | Send it to someone in Remotes |
 | `w` | Open in the browser |
 | `i` | View the images |
 | `v` | Vote on its poll |
 | `t` | Translate it into your language (set on the web), and back |
-| `p` | Pin your commit to your profile, or unpin it |
+| `p` | Pin your commit to your profile, or unpin it (on a guild's board, its moderator pins it to the board) |
 | `D` | Delete your commit |
 | `U` | Undo the delete, for 30 seconds |
 | `!` | Report a commit |
@@ -140,6 +142,18 @@ In Remotes:
 | `P` | Ping them |
 | `M` | The org's members: `+` adds people, `m` makes one a maintainer or a contributor, `D` takes them out, `E` renames the org, `L` leaves it |
 
+On a guild's board:
+
+| Key | Action |
+| --- | --- |
+| `c` | Post to the board, which keeps the commit off your profile and the general logs |
+| `J` / `M` | Join or leave the guild / mute or unmute it |
+| `e` | Its members, the moderator first |
+| `p` | Pin a commit to the board, or unpin it, as its moderator |
+| `E` / `X` | Edit the guild's name, description and emoji, as its moderator / report it to the admins |
+
+Guilds are a preview that dev-null.sh shows only some accounts for now. For the others, `g u` says they aren't available.
+
 In the composer:
 
 | Key | Action |
@@ -154,7 +168,8 @@ In the composer:
 | `^r` | Drop the last image |
 | `^g` | Describe an image (its alt text) |
 | `^n` | Choose who else a reply goes to, of the people its commit was addressed to (all of them, unless you take some off) |
-| `Alt+a` | Post as an organization you are a member of, by its `@handle` (empty posts as you) |
+| `Alt+a` | Post as one of the organizations you are a member of, by its `@handle` (empty posts as you) |
+| `/bug ` `/feature ` | At the start of a new commit, open it as a public bug report or feature request on GitHub instead, as on the web |
 | `^l` | Ask a poll with a new commit |
 | `^t` | Commit it later: `+2h`, `18:30`, `tomorrow 9:00` or `2026-11-12 09:00` |
 
@@ -162,7 +177,7 @@ In the composer:
 
 `g s` in the TUI picks your color, turns pastéis mode on or off, picks the language `t` translates into and whether
 commits are translated by themselves, sets your timezone, says you're live on your stream, turns Remotes on or off and says who can push to you, opens the terms and accepts them when they changed, takes your profile from
-GitHub again, lists who you mute and block, and lists the devices that sign in as you, to revoke one. The theme follows the terminal's background unless you pick one.
+GitHub again, lists who you mute and block, lists your timeouts and bans, and lists the devices that sign in as you, to revoke one. The theme follows the terminal's background unless you pick one.
 
 It also switches the settings below, which take effect at once (`graphics` from the next start) and are kept in
 `settings.json` next to the config. You can edit that file too; environment variables override it:

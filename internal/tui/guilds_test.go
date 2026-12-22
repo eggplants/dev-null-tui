@@ -151,6 +151,19 @@ func (f *guildAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(out)
 }
 
+func TestShowsATimeoutAndTheModerationHistory(t *testing.T) {
+	h := start(t, &guildAPI{})
+	h.waitFor("aaa1111")
+
+	h.typeText("4")
+	h.waitFor("You were put in timeout")
+	h.waitFor("Reason: Spam or self-promotion · Duration: 3 hours")
+	h.waitFor("Posting resumes")
+	h.key(tcell.KeyEnter)
+	h.waitFor("Moderation history")
+	h.waitFor("Timeout · 3 hours")
+}
+
 func TestPostsAsOneOfTheUsersOrganizations(t *testing.T) {
 	f := &guildAPI{}
 	h := start(t, f)

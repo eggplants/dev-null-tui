@@ -162,9 +162,12 @@ func (n *notifications) nextFilter() {
 	n.Reload()
 }
 
-// open opens what a notification is about: the commit, or for a follow the follower's profile.
+// open opens what a notification is about: the commit, for a follow the follower's profile, or for a timeout the
+// user's moderation history.
 func (n *notifications) open(item *api.Notification) {
 	switch {
+	case item.Type == "timed_out":
+		n.app.push(newModerationHistory(n.app))
 	case item.Commit != nil:
 		n.app.push(newThread(n.app, item.Commit.ID))
 	case item.Actor != nil:

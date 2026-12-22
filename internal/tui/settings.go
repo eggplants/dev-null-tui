@@ -91,6 +91,12 @@ func newSettings(app *App) *settingsView {
 			enter: func() { app.push(newSafetyList(app, false)) },
 		},
 		{
+			label: "Moderation",
+			value: func() string { return "your timeouts and bans" },
+			help:  "⏎ lists them, as your profile shows them on the web",
+			enter: func() { app.push(newModerationHistory(app)) },
+		},
+		{
 			label: "Server",
 			value: func() string { return app.client.BaseURL },
 			help:  "dn login -base-url picks another",

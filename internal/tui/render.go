@@ -597,6 +597,8 @@ func notificationVerb(n *api.Notification) string {
 	case "leveled_up":
 		// The API doesn't say which level, unlike the web.
 		return "You reached a new level"
+	case "timed_out":
+		return "You were put in timeout"
 	}
 
 	return strings.ReplaceAll(n.Type, "_", " ")
@@ -623,6 +625,8 @@ func notificationIcon(typ string) string {
 		return fmt.Sprintf("[%s]▲[-]", colorWarning)
 	case "first_commit":
 		return fmt.Sprintf("[%s]◉[-]", colorPrimary)
+	case "timed_out":
+		return fmt.Sprintf("[%s]⧗[-]", colorWarning)
 	}
 
 	return fmt.Sprintf("[%s]•[-]", colorMuted)
@@ -631,7 +635,7 @@ func notificationIcon(typ string) string {
 // hasActorAvatar tells whether a notification shows who did it, with their avatar after its icon.
 func hasActorAvatar(n *api.Notification) bool {
 	switch n.Type {
-	case "approved", "rejected", "leveled_up":
+	case "approved", "rejected", "leveled_up", "timed_out":
 		return false
 	}
 
@@ -657,7 +661,7 @@ func notificationLines(n *api.Notification, selected bool, width int) []string {
 
 	var head string
 	switch n.Type {
-	case "approved", "rejected", "leveled_up":
+	case "approved", "rejected", "leveled_up", "timed_out":
 		head = fmt.Sprintf("[%s]%s[-]", colorInk, verb)
 		if n.Reason != nil && *n.Reason != "" {
 			head += fmt.Sprintf("[%s]: %s[-]", colorInk, tview.Escape(*n.Reason))
@@ -683,6 +687,11 @@ func notificationLines(n *api.Notification, selected bool, width int) []string {
 	}
 
 	lines := wrapIndent(head, first, rest, width)
+	if t := n.Timeout; t != nil {
+		// As the web words it: why, for how long, and when posting resumes.
+		lines = append(lines, wrapIndent(fmt.Sprintf("[%s]Reason: [%s]%s[%s] · Duration: [%s]%s[-]", colorMuted, colorInk, tview.Escape(t.Reason), colorMuted, colorInk, tview.Escape(t.Duration)), rest, rest, width)...)
+		lines = append(lines, wrapIndent(fmt.Sprintf("[%s]Posting resumes %s.[-]", colorMuted, t.EndsAt.Local().Format("Mon Jan 2 2006, 15:04")), rest, rest, width)...)
+	}
 	if c := n.Commit; c != nil {
 		inner := max(width-gutterWidth, 1)
 		body := bodyLines(c.BodySegments, c.Body, c.Mentions, inner)

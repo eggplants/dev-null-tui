@@ -240,10 +240,19 @@ func (a *App) schedule(draft api.NewCommit, at time.Time, images []attachment, f
 	})
 }
 
-// askAuthor asks which organization to post as, by its handle, completing it from the organizations the search finds
-// and those posted as before. done runs with the handle, or "" to post as the user. Only the server knows which
-// organizations the user is a member of, so it is the one that says no to the others.
+// askAuthor asks which organization to post as, by its handle, completing it from the organizations the user is a
+// member of, as the web's Post as menu lists them, after those posted as before. done runs with the handle, or "" to
+// post as the user. A server that doesn't list them leaves the organizations the search finds to complete from.
 func (a *App) askAuthor(current string, done func(handle string)) {
+	if a.me != nil && a.me.Organizations != nil {
+		if len(a.me.Organizations) == 0 {
+			a.flash("You aren't a member of any organization to post as.")
+			return
+		}
+		a.askMemberAuthor(current, done)
+		return
+	}
+
 	asked := map[string][]string{}
 	var input *lineInput
 	input = a.askLine("Post as", "an organization's @handle; empty posts as you", current, func(text string) []string {
@@ -291,6 +300,53 @@ func (a *App) askAuthor(current string, done func(handle string)) {
 	})
 	input.done = func(text string) {
 		done(strings.TrimPrefix(strings.TrimSpace(text), "@"))
+	}
+}
+
+// askMemberAuthor asks which of the organizations the user is a member of to post as.
+func (a *App) askMemberAuthor(current string, done func(handle string)) {
+	var handles []string
+	for _, h := range a.postedAs {
+		for _, o := range a.me.Organizations {
+			if strings.EqualFold(o.Username, h) {
+				handles = append(handles, o.Username)
+			}
+		}
+	}
+	for _, o := range a.me.Organizations {
+		if !contains(handles, o.Username) {
+			handles = append(handles, o.Username)
+		}
+	}
+
+	placeholder := "@" + strings.Join(handles[:min(len(handles), 3)], ", @")
+	if len(handles) > 3 {
+		placeholder += ", …"
+	}
+	input := a.askLine("Post as", placeholder+"; empty posts as you", current, func(text string) []string {
+		q := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(text), "@"))
+		var entries []string
+		for _, h := range handles {
+			if strings.HasPrefix(strings.ToLower(h), q) {
+				entries = append(entries, "@"+h)
+			}
+		}
+
+		return entries[:min(len(entries), 8)]
+	})
+	input.done = func(text string) {
+		handle := strings.TrimPrefix(strings.TrimSpace(text), "@")
+		for _, h := range handles {
+			if strings.EqualFold(h, handle) {
+				done(h)
+				return
+			}
+		}
+		if handle != "" {
+			a.fail("You aren't a member of @%s. Post as one of: @%s.", tview.Escape(handle), strings.Join(handles, ", @"))
+			return
+		}
+		done("")
 	}
 }
 

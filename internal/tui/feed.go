@@ -38,6 +38,8 @@ type commitFeed struct {
 	expanded map[string][]api.Commit
 	// layouts are where each commit's images and avatars go in its lines.
 	layouts map[*api.Commit]layout
+	// board is the handle of the guild whose board the feed is, where its posts don't name it again.
+	board string
 }
 
 func newCommitFeed(app *App, title string, empty []string, load func(ctx context.Context, cursor string) ([]*api.Commit, string, error)) *commitFeed {
@@ -47,6 +49,11 @@ func newCommitFeed(app *App, title string, empty []string, load func(ctx context
 		if replies, ok := f.expanded[c.ID]; ok {
 			copied := *c
 			copied.ReplyPreview = &api.Page[api.Commit]{Data: replies}
+			shown = &copied
+		}
+		if f.board != "" && c.Guild != nil && strings.EqualFold(c.Guild.Handle, f.board) {
+			copied := *shown
+			copied.Guild = nil
 			shown = &copied
 		}
 		l := commitLayout(shown, selected, c.ID == f.focusID, width)
@@ -390,7 +397,8 @@ func (f *commitFeed) Hints() []hint {
 		hints = append(hints, hint{"m", "send"})
 	}
 	if f.app.isMine(c) {
-		if c.ParentID == nil {
+		// A board post can't be pinned to the profile it stays off.
+		if c.ParentID == nil && c.Guild == nil {
 			if c.IsPinned {
 				hints = append(hints, hint{"p", "unpin"})
 			} else {

@@ -3,6 +3,7 @@ package tui
 import (
 	"html"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/rivo/tview"
@@ -265,24 +266,40 @@ func highlighted(source string) []span {
 var (
 	urlPattern     = regexp.MustCompile(`https?://[^\s<>"']+[^\s<>"'.,;:!?)\]]`)
 	mentionPattern = regexp.MustCompile(`(^|[^A-Za-z0-9_.@-])@([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))`)
+	// hashtagPattern finds hashtags as the server's Hashtags does, the handle in the second group.
+	hashtagPattern = regexp.MustCompile(`(^|[^\p{L}\p{M}\p{N}_&/#>-])#(\p{L}[\p{L}\p{M}\p{N}_]*)`)
 )
 
-// proseSpans styles prose: links in the link style without their scheme, and mentions of the people the server says
-// it mentions, or of anyone when it didn't say.
-func proseSpans(text string, mentions map[string]bool) []span {
+// proseSpans styles prose: links in the link style without their scheme, mentions of the people the server says
+// it mentions, or of anyone when it didn't say, and the hashtags of the guilds it says they stand for.
+func proseSpans(text string, mentions map[string]bool, guilds api.GuildMentions) []span {
 	var spans []span
 
+	type mark struct{ start, end int }
 	plain := func(s string) {
-		last := 0
+		var marks []mark
 		for _, m := range mentionPattern.FindAllStringSubmatchIndex(s, -1) {
-			name := s[m[4]:m[5]]
-			if mentions != nil && !mentions[strings.ToLower(name)] {
+			if name := s[m[4]:m[5]]; mentions == nil || mentions[strings.ToLower(name)] {
+				marks = append(marks, mark{m[4] - 1, m[5]})
+			}
+		}
+		if len(guilds) > 0 {
+			for _, m := range hashtagPattern.FindAllStringSubmatchIndex(s, -1) {
+				if guilds[strings.ToLower(s[m[4]:m[5]])] != nil {
+					marks = append(marks, mark{m[4] - 1, m[5]})
+				}
+			}
+			slices.SortFunc(marks, func(a, b mark) int { return a.start - b.start })
+		}
+
+		last := 0
+		for _, m := range marks {
+			if m.start < last {
 				continue
 			}
-			at := m[4] - 1
-			spans = append(spans, span{text: s[last:at], style: styleText()})
-			spans = append(spans, span{text: s[at:m[5]], style: styleMention()})
-			last = m[5]
+			spans = append(spans, span{text: s[last:m.start], style: styleText()})
+			spans = append(spans, span{text: s[m.start:m.end], style: styleMention()})
+			last = m.end
 		}
 		spans = append(spans, span{text: s[last:], style: styleText()})
 	}
@@ -318,6 +335,11 @@ func mentionNames(mentions []api.Mention) map[string]bool {
 // code on the wash, and code blocks under their language with a bar down their side. Without segments, as a
 // notification's commit may come, the plain body is prose.
 func bodyLines(segments []api.Segment, body string, mentions []api.Mention, width int) []string {
+	return guildBodyLines(segments, body, mentions, nil, width)
+}
+
+// guildBodyLines is bodyLines with the hashtags of the guilds a body names marked as its mentions are.
+func guildBodyLines(segments []api.Segment, body string, mentions []api.Mention, guilds api.GuildMentions, width int) []string {
 	names := mentionNames(mentions)
 	if len(segments) == 0 {
 		segments = []api.Segment{{Type: "text", Text: body}}
@@ -343,7 +365,7 @@ func bodyLines(segments []api.Segment, body string, mentions []api.Mention, widt
 			flush()
 			lines = append(lines, codeBlockLines(s, width)...)
 		default:
-			prose = append(prose, proseSpans(s.Text, names)...)
+			prose = append(prose, proseSpans(s.Text, names, guilds)...)
 		}
 	}
 	flush()

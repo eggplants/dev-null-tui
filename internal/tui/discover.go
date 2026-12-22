@@ -40,6 +40,28 @@ func (a *App) refreshAside() {
 			a.headlines = headlines
 		}
 	})
+	a.refreshJoinedGuilds()
+}
+
+// refreshJoinedGuilds asks which guilds the user joined and how many commits they missed in each, unless guilds
+// aren't available to them, which the first 404 says.
+func (a *App) refreshJoinedGuilds() {
+	if a.guildsOff {
+		return
+	}
+
+	var joined []api.JoinedGuild
+	a.async(func(ctx context.Context) (err error) {
+		joined, err = a.client.JoinedGuilds(ctx)
+		return err
+	}, func(err error) {
+		switch {
+		case isNotFound(err):
+			a.guildsOff, a.joinedGuilds = true, nil
+		case err == nil:
+			a.joinedGuilds = joined
+		}
+	})
 }
 
 // asideDiscoverLines are who to follow and who is live, for the aside, as the web's aside has them.
@@ -60,6 +82,17 @@ func (a *App) asideDiscoverLines(width int) []string {
 			lines = append(lines, fmt.Sprintf(" [%s]●[-] [%s]@%s[-]", laneColor(u), colorMuted, tview.Escape(firstLine(u.Username, width-4))))
 		}
 		lines = append(lines, fmt.Sprintf(" [%s]g w for more[-]", colorFaint), "")
+	}
+	if len(a.joinedGuilds) > 0 {
+		lines = append(lines, fmt.Sprintf("[%s::b]Guilds[-::-]", colorInk))
+		for _, g := range a.joinedGuilds[:min(5, len(a.joinedGuilds))] {
+			missed := ""
+			if g.MissedCommits > 0 {
+				missed = fmt.Sprintf(" [%s]%s[-]", colorPrimary, missedCount(g.MissedCommits))
+			}
+			lines = append(lines, fmt.Sprintf(" %s [%s]#%s[-]%s", guildMark(g.GuildBadge), colorMuted, tview.Escape(firstLine(g.Handle, width-10)), missed))
+		}
+		lines = append(lines, fmt.Sprintf(" [%s]g u for all[-]", colorFaint), "")
 	}
 	if len(a.headlines) > 0 {
 		lines = append(lines, fmt.Sprintf("[%s::b]Hot topics[-::-]", colorInk))

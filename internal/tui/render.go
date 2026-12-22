@@ -345,6 +345,9 @@ func commitLayout(c *api.Commit, selected, full bool, width int) layout {
 		spots = append(spots, avatarSpot{line: 0, col: gutterWidth, user: c.Author})
 	}
 	lines := wrapIndent(spread(head, hash(c), inner), gutter(selected, node, color), rail, width)
+	if g := guildLine(c, full); g != "" {
+		lines = append(lines, wrapIndent(g, rail, rail, width)...)
+	}
 
 	segments, preview := c.BodySegments, c.PreviewSegments
 	if t := c.Translation; t != nil && t.Translated != nil {
@@ -354,7 +357,11 @@ func commitLayout(c *api.Commit, selected, full bool, width int) layout {
 	if excerpt {
 		segments = preview
 	}
-	body := bodyLines(segments, c.Body, c.Mentions, inner)
+	guilds := c.GuildMentions
+	if t := c.Translation; t != nil && t.Translated != nil && t.Translated.GuildMentions != nil {
+		guilds = t.Translated.GuildMentions
+	}
+	body := guildBodyLines(segments, c.Body, c.Mentions, guilds, inner)
 	switch {
 	case excerpt:
 		body = append(body, fmt.Sprintf("[%s]Show more ⏎[-]", colorPrimary))
@@ -428,7 +435,7 @@ func attachmentLines(c *api.Commit, width int) []string {
 	if q := c.QuotedCommit; q != nil {
 		inner := width - 4
 		quote := wrap(spread(authorLine(q), hash(q), inner), "", inner)
-		quote = append(quote, truncateLines(bodyLines(q.BodySegments, q.Body, q.Mentions, inner), 4)...)
+		quote = append(quote, truncateLines(guildBodyLines(q.BodySegments, q.Body, q.Mentions, q.GuildMentions, inner), 4)...)
 		if n := len(q.Images); n > 0 {
 			quote = append(quote, fmt.Sprintf("[%s]▣ %d image%s[-]", colorMuted, n, plural(n)))
 		}

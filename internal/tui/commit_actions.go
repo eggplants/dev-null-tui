@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rivo/tview"
+
 	"github.com/eggplants/dev-null-tui/internal/api"
 )
 
@@ -24,6 +26,9 @@ func (f *commitFeed) togglePin(c *api.Commit) {
 		return
 	case c.ParentID != nil:
 		f.app.fail("Only commits, not replies, can be pinned.")
+		return
+	case c.Guild != nil:
+		f.app.fail("A commit posted to #%s's board stays off your profile, so it can't be pinned there.", tview.Escape(c.Guild.Handle))
 		return
 	}
 

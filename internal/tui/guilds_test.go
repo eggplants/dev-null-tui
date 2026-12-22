@@ -151,6 +151,76 @@ func (f *guildAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(out)
 }
 
+func TestSaysWhichJoinedGuildBroughtACommit(t *testing.T) {
+	h := start(t, &guildAPI{})
+	h.waitFor("learning #rust today")
+	h.waitFor("#rust · because you joined")
+}
+
+func TestReadsAGuildBoardAndPostsToIt(t *testing.T) {
+	f := &guildAPI{}
+	h := start(t, f)
+	h.waitFor("aaa1111")
+
+	h.typeText("gu")
+	h.waitFor("$ ls /dev/guilds")
+	h.waitFor("✓ joined · 3 new")
+	h.key(tcell.KeyEnter)
+	h.waitFor("Fearless concurrency")
+	h.waitFor("◇ Pinned to board")
+	h.waitFor("borrowck won again")
+	h.waitUntil(func(string) bool { return f.did("PUT /api/v1/guilds/rust/read") }, "the board marked read")
+	// The pinned commit shows once, above the others.
+	if n := strings.Count(h.text(), "Welcome to #rust"); n != 1 {
+		t.Errorf("the pinned commit shows %d times", n)
+	}
+
+	h.typeText("c")
+	h.waitFor("New commit · #rust board")
+	h.typeText("shipped a crate")
+	h.key(tcell.KeyCtrlS)
+	h.waitFor("shipped a crate · on #rust")
+
+	// A commit for later goes to the board too.
+	h.typeText("c")
+	h.waitFor("New commit · #rust board")
+	h.typeText("release notes")
+	h.key(tcell.KeyCtrlT)
+	h.waitFor("Commit it later")
+	h.typeText("+2h")
+	h.key(tcell.KeyEnter)
+	h.waitFor("◷ goes out")
+	h.key(tcell.KeyCtrlS)
+	h.waitFor("Scheduled for")
+
+	h.typeText("J")
+	h.waitUntil(func(string) bool { return f.did("DELETE /api/v1/guilds/rust/membership") }, "the guild left")
+
+	h.typeText("e")
+	h.waitFor("#rust members")
+	h.waitFor("moderator")
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.commits) != 1 || f.commits[0].GuildHandle != "rust" {
+		t.Errorf("sent %+v", f.commits)
+	}
+	if len(f.scheduled) != 1 || f.scheduled[0].GuildHandle != "rust" {
+		t.Errorf("scheduled %+v", f.scheduled)
+	}
+}
+
+func TestSaysWhenGuildsArentAvailable(t *testing.T) {
+	h := start(t, &guildAPI{noGuilds: true})
+	h.waitFor("aaa1111")
+
+	h.typeText("gu")
+	h.waitFor("guilds aren't available to you yet")
+	if strings.Contains(h.text(), "fatal: not found") {
+		t.Error("said guilds' 404 as an error")
+	}
+}
+
 func TestReadsHotTopics(t *testing.T) {
 	h := start(t, &guildAPI{})
 	h.waitFor("aaa1111")

@@ -96,7 +96,7 @@ func TestBodyLinesHighlightsCode(t *testing.T) {
 }
 
 func TestProseSpansLinksAndMentions(t *testing.T) {
-	got := tagged(proseSpans("see https://example.com/a, ask @bob or mail me@example.com", map[string]bool{"bob": true}))
+	got := tagged(proseSpans("see https://example.com/a, ask @bob or mail me@example.com", map[string]bool{"bob": true}, nil))
 	for _, want := range []string{"[" + colorPrimary + "::u]example.com/a[-:-:-][::U][" + colorInk + "], ask ", "[" + colorPrimary + "]@bob[-:-:-]"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("proseSpans = %q, want it to contain %q", got, want)

@@ -22,6 +22,8 @@ import (
 type composeOptions struct {
 	parent *api.Commit
 	quoted *api.Commit
+	// guild is the guild whose board a new commit goes to, if it goes to one, off profiles and the general logs.
+	guild *api.GuildBadge
 	// done runs after the commit was made, with it when the API answered with it.
 	done func(created *api.Commit)
 }
@@ -51,6 +53,9 @@ func (a *App) compose(opts composeOptions) {
 		title, about = " Reply ", opts.parent
 	case opts.quoted != nil:
 		title, about = " Quote ", opts.quoted
+	}
+	if opts.guild != nil && opts.parent == nil {
+		title = strings.TrimSuffix(title, " ") + " · #" + tview.Escape(opts.guild.Handle) + " board "
 	}
 
 	var images []attachment
@@ -797,6 +802,9 @@ func (a *App) submit(body string, opts composeOptions, images []attachment, extr
 	if opts.quoted != nil {
 		draft.QuotedCommitID = opts.quoted.ID
 	}
+	if opts.guild != nil && opts.parent == nil {
+		draft.GuildHandle = opts.guild.Handle
+	}
 	draft.Poll = extras.poll
 	draft.ImageDescriptions = descriptions(images)
 	draft.Author = extras.author
@@ -846,13 +854,19 @@ func (a *App) submit(body string, opts composeOptions, images []attachment, extr
 		if draft.Author != "" {
 			summary += " · as @" + tview.Escape(draft.Author)
 		}
+		if draft.GuildHandle != "" {
+			summary += " · on #" + tview.Escape(draft.GuildHandle)
+		}
 		if created.Status == "pending" {
 			a.pendingReview[created.ID] = created
 			a.succeed("[log %s] %s · pending review, so only you see it until it's approved.", created.ShortHash, summary)
 		} else {
 			a.succeed("[log %s] %s", created.ShortHash, summary)
 		}
-		a.committed(created)
+		// A board post stays off the general logs and the profile, so only its board shows it.
+		if draft.GuildHandle == "" {
+			a.committed(created)
+		}
 		if opts.done != nil {
 			opts.done(created)
 		}

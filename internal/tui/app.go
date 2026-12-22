@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -111,8 +112,13 @@ type App struct {
 
 	// suggested are who to follow and liveNow who the user follows is live, for the aside.
 	suggested, liveNow []api.User
-	// headlines are the hot topics, for the aside.
-	headlines []api.Headline
+	// headlines are the hot topics, and joinedGuilds the guilds the user joined with the commits they missed, for
+	// the aside.
+	headlines    []api.Headline
+	joinedGuilds []api.JoinedGuild
+	// guildsOff is set once the server said guilds aren't available to the user, as they are a preview only some
+	// get, so nothing asks for them again.
+	guildsOff bool
 	// asideAt is when the aside last asked for them.
 	asideAt time.Time
 
@@ -434,7 +440,14 @@ func (a *App) drawAside(screen tcell.Screen, x, y, width, height int) {
 	lines = append(lines, "", rule, "")
 	lines = append(lines, a.asideDiscoverLines(width)...)
 	lines = append(lines, fmt.Sprintf("[%s::b]Keys[-::-]", colorInk))
-	for _, h := range append(a.top().Hints(), hint{"c", "new commit"}, hint{"/", "go to"}, hint{"g", "go places"}, hint{"?", "all keys"}) {
+	hints := a.top().Hints()
+	// A view may take one of the app's keys for itself, as a guild's board takes c to post to it.
+	for _, h := range []hint{{"c", "new commit"}, {"/", "go to"}, {"g", "go places"}, {"?", "all keys"}} {
+		if !slices.ContainsFunc(hints, func(o hint) bool { return o.key == h.key }) {
+			hints = append(hints, h)
+		}
+	}
+	for _, h := range hints {
 		lines = append(lines, fmt.Sprintf(" [%s::b]%-6s[-::-] [%s]%s[-]", colorInk, tview.Escape(h.key), colorMuted, h.label))
 	}
 	lines = append(lines, "", rule, fmt.Sprintf("[%s]%s[-]", colorFaint, tview.Escape(strings.TrimPrefix(strings.TrimPrefix(a.client.BaseURL, "https://"), "http://"))))
@@ -705,6 +718,8 @@ func errorMessage(err error) string {
 			return "This commit isn't available any more."
 		case "pasteis_exhausted":
 			return "You're out of pastéis for today. They come back at midnight UTC."
+		case "guild_paused":
+			return "This guild is paused until it has a moderator, so its board takes no new posts."
 		case "github_issue_refused":
 			return "GitHub didn't open the issue. The draft is safe: try again."
 		case "github_issue_unanswered":
@@ -1129,6 +1144,8 @@ func (a *App) goTo(r rune) {
 		a.push(newWhoToFollow(a))
 	case r == 't':
 		a.push(newHotTopics(a))
+	case r == 'u':
+		a.push(newGuilds(a))
 	case tabs[r] != "":
 		a.switchTab(a.tabIndex(tabs[r]))
 	}
@@ -1167,6 +1184,7 @@ func helpText() string {
 		row("⏎ l", "open the thread", "esc h ⌫", "back")+
 		row("g l/a/e", "following/latest/hot", "g n/b/p", "notifs/starred/me")+
 		row("g m", "remotes", "g t", "hot topics")+
+		row("g u", "guilds", "", "")+
 		row("g s", "settings", "/ ^k", "search, or go to @user")+
 		row("g q", "scheduled commits", "g w", "who to follow")+
 		row("Q ^c", "quit", "esc", "quit, at a tab's top")+
@@ -1191,6 +1209,11 @@ func helpText() string {
 		row("S", "stash", "m", "mute")+
 		row("P", "ping", "M", "org members")+
 		row("f", "filter by name", "F", "show them all")+
+		"\n"+section("Guilds")+
+		row("c", "post to the board", "J", "join / leave")+
+		row("M", "mute / unmute", "e", "members")+
+		row("p", "pin to the board", "E X", "edit / report it")+
+		row("f / F", "search / all", "n", "new guild")+
 		"\n"+section("Notifications")+
 		row("f", "filter by kind", "e", "everyone in a group")+
 		"\n"+section("Composer")+

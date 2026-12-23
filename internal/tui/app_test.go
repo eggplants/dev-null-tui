@@ -105,7 +105,12 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.bodies = append(f.bodies, in.Body)
 		f.drafts = append(f.drafts, in)
 		w.WriteHeader(http.StatusCreated)
-		out = map[string]any{"data": map[string]any{"id": "c2", "short_hash": "9999999", "body": in.Body, "status": "pending", "author": me}}
+		created := map[string]any{"id": "c2", "short_hash": "9999999", "body": in.Body, "status": "pending", "author": me}
+		// A reply says what it replies to, as the API's does, which keeps it off the top of the logs.
+		if in.ParentID != "" {
+			created["parent_id"] = in.ParentID
+		}
+		out = map[string]any{"data": created}
 	default:
 		out = map[string]any{"data": []any{}, "meta": map[string]any{"next_cursor": nil}}
 	}

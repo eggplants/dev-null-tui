@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -124,6 +125,9 @@ type harness struct {
 	app    *App
 	// stopped closes when the app stops running.
 	stopped chan struct{}
+	// sent counts the keys sent to the app, and taken those of them it has handled so far.
+	sent  int64
+	taken atomic.Int64
 }
 
 // start runs the TUI against handler, after configure (if any) has set the app up.
@@ -160,9 +164,17 @@ func startOn(t *testing.T, handler http.Handler, wrap func(tcell.SimulationScree
 	for _, f := range configure {
 		f(app)
 	}
+	stopped := make(chan struct{})
+	h := &harness{t: t, screen: screen, app: app, stopped: stopped}
+	keys := app.tv.GetInputCapture()
+	app.tv.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		h.taken.Add(1)
+
+		return keys(event)
+	})
+
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	stopped := make(chan struct{})
 	go func() {
 		done <- app.Run(ctx)
 		close(stopped)
@@ -175,7 +187,7 @@ func startOn(t *testing.T, handler http.Handler, wrap func(tcell.SimulationScree
 		}
 	})
 
-	return &harness{t: t, screen: screen, app: app, stopped: stopped}
+	return h
 }
 
 // text reads the screen on the UI goroutine, which is the one that draws on it.
@@ -225,6 +237,7 @@ func (h *harness) waitForGone(text string) {
 func (h *harness) waitUntil(ok func(screen string) bool, what string) {
 	h.t.Helper()
 
+	h.settle()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		if ok(h.text()) {
@@ -234,6 +247,28 @@ func (h *harness) waitUntil(ok func(screen string) bool, what string) {
 	}
 
 	h.t.Fatalf("the screen didn't %s:\n%s", what, h.text())
+}
+
+// settle waits until the app has taken every key sent to it, so that what waits on the screen next doesn't time the
+// keys as well: each one draws the whole screen, which the race detector makes many times slower.
+func (h *harness) settle() {
+	h.t.Helper()
+
+	taken, since := h.taken.Load(), time.Now()
+	for taken < h.sent {
+		select {
+		case <-h.stopped:
+			// The keys sent after the one that quit are never taken.
+			return
+		case <-time.After(time.Millisecond):
+		}
+
+		if now := h.taken.Load(); now != taken {
+			taken, since = now, time.Now()
+		} else if time.Since(since) > 5*time.Second {
+			h.t.Fatalf("the app stopped taking keys, %d of %d taken:\n%s", taken, h.sent, h.text())
+		}
+	}
 }
 
 // waitForStop waits until the app stops running.
@@ -248,13 +283,24 @@ func (h *harness) waitForStop() {
 }
 
 func (h *harness) key(key tcell.Key) {
-	h.screen.InjectKey(key, 0, tcell.ModNone)
+	h.send(key, 0, tcell.ModNone)
 }
 
 func (h *harness) typeText(s string) {
 	for _, r := range s {
-		h.screen.InjectKey(tcell.KeyRune, r, tcell.ModNone)
+		h.send(tcell.KeyRune, r, tcell.ModNone)
 	}
+}
+
+// alt presses Alt and r together.
+func (h *harness) alt(r rune) {
+	h.send(tcell.KeyRune, r, tcell.ModAlt)
+}
+
+// send sends the app a key, counting it for settle: every key of a test goes through here.
+func (h *harness) send(key tcell.Key, r rune, mod tcell.ModMask) {
+	h.sent++
+	h.screen.InjectKey(key, r, mod)
 }
 
 func TestReadsTheLogAndActsOnACommit(t *testing.T) {

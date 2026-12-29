@@ -227,7 +227,7 @@ func TestPostsAsAnOrganization(t *testing.T) {
 	h.typeText("c")
 	h.waitFor("New commit")
 	h.typeText("we shipped")
-	h.screen.InjectKey(tcell.KeyRune, 'a', tcell.ModAlt)
+	h.alt('a')
 	h.waitFor("Post as")
 	h.typeText("@acme")
 	h.key(tcell.KeyEnter)
@@ -238,7 +238,7 @@ func TestPostsAsAnOrganization(t *testing.T) {
 	// The organization posted as comes first next time.
 	h.typeText("c")
 	h.waitFor("New commit")
-	h.screen.InjectKey(tcell.KeyRune, 'a', tcell.ModAlt)
+	h.alt('a')
 	h.waitFor("Post as")
 	h.key(tcell.KeyDown)
 	h.waitFor("@acme")
